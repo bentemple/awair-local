@@ -1,0 +1,39 @@
+# Local credentials and runtime artifacts
+.env
+.env.*
+!.env.example
+secrets.env
+*.private.*
+HANDOFF.private.md
+state/
+captures/
+*.pcap
+*.pcapng
+*.pem
+*.key
+*.crt
+
+# Firmware, applications, and generated vendor assets
+*.bin
+*.elf
+*.ota
+*.apk
+*.aab
+*.mp3
+*.mid
+server/assets/awair-r2/v3/*
+!server/assets/awair-r2/v3/manifest.json
+
+# Python, editor, and Android build outputs
+.venv/
+__pycache__/
+.pytest_cache/
+*.py[cod]
+*.swp
+.idea/
+.claude/
+.codex/
+.agents/
+.gradle/
+**/build/
+local.properties

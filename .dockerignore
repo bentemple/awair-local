@@ -1,0 +1,28 @@
+# Build context: only patch_firmware.py, server/, entrypoint.sh and the stock ELF are copied.
+.git
+.venv/
+**/__pycache__/
+.env
+
+# Local state and secrets, never baked into the image
+state/
+HANDOFF.private.md
+
+# Captures: exclude all, then re-include only the stock ELF
+captures/*
+!captures/firmware
+captures/firmware/*
+!captures/firmware/by-version
+captures/firmware/by-version/*
+!captures/firmware/by-version/awair-element-1.6.1.elf
+
+# Dev scripts, tests, docs (not needed at runtime)
+*.py
+!patch_firmware.py
+test_*.py
+docs/
+tasks/
+*.md
+*.pcap
+*.pcapng
+*.nft

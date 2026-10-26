@@ -1,0 +1,194 @@
+{
+  "assets": [
+    {
+      "content_type": "audio/mpeg",
+      "name": "Attention.mp3",
+      "result": "downloaded",
+      "sha256": "c8e5743b90ba239f307e828a69724307dbeecb0b2a0be1839a5fc89cc7b990b1",
+      "size": 10448,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Attention.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Bamboo.mp3",
+      "result": "downloaded",
+      "sha256": "0a0c9f8c8e686cc20d23ac7ccb7cc034538aa18b824159a723055d3e94dc2450",
+      "size": 4178,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Bamboo.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Click.mp3",
+      "result": "downloaded",
+      "sha256": "fa2b2b385de24c566a9d862d4e4b7555efded6f4c5607ff47267e23da6648f5f",
+      "size": 1461,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Click.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Confirm.mp3",
+      "result": "downloaded",
+      "sha256": "8d3bb5f7565d1f5535c7bc9ea87e58598142e31f7dddad7df779c7f1d467b1ea",
+      "size": 16090,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Confirm.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Fade.mp3",
+      "result": "downloaded",
+      "sha256": "571b6b3cdbce3013fe7997656a040e7b0d6e788bbbe7a795082b7da15f4f7d7f",
+      "size": 13582,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Fade.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Horn.mp3",
+      "result": "downloaded",
+      "sha256": "ee79a01db28c37b35011eb3eebc7c70ca0a7285f12e637e7969d8501992c4752",
+      "size": 1670,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Horn.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Marimba.mp3",
+      "result": "downloaded",
+      "sha256": "6c8f85a970f8a0fa2dbc4d4e92fe77c0e79d3c2c809b9f794be1c64b14cfe95c",
+      "size": 4178,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Marimba.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Notice.mp3",
+      "result": "downloaded",
+      "sha256": "9ba97cb6296a0fc1028289ad034fe37d4d69b2cf9330f79f52e3326f981266d4",
+      "size": 4178,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Notice.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Open.mp3",
+      "result": "downloaded",
+      "sha256": "60fcbcd42935002757f58bc9e9c828e8433da9f1a81be1c9b5abff4c07a9c011",
+      "size": 12955,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Open.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Question.mp3",
+      "result": "downloaded",
+      "sha256": "cdb90e9ffa1a9452d9b80b4646672376b1841a6499798b8fec0fe63aade47450",
+      "size": 11701,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Question.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Ready.mp3",
+      "result": "downloaded",
+      "sha256": "e7de2e741127503ea1ee62b1bb7a66b63f894c44c58ac8295380120f14f09b57",
+      "size": 13373,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Ready.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Rise.mp3",
+      "result": "downloaded",
+      "sha256": "04b9276f934ff5f7c96d7632e61be40ba4e12c65bf316cad6a70eabd2b45222e",
+      "size": 15881,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Rise.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Stanby.mp3",
+      "result": "downloaded",
+      "sha256": "437325522374b2203c3457e72d2026e1598f3d0c23f488c2029323276062b909",
+      "size": 13582,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Stanby.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Tap.mp3",
+      "result": "downloaded",
+      "sha256": "88f761acbe5b23d34df48b5f32476091164778739c73062cca8ab6efe533de1b",
+      "size": 1252,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Tap.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Twinkle.mp3",
+      "result": "downloaded",
+      "sha256": "73b659baa71a075ec4196459ecb39944ae9456bc3ee2252a02e9c321ed16e873",
+      "size": 15881,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Twinkle.mp3"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "Woodstick.mp3",
+      "result": "downloaded",
+      "sha256": "c97c6881d562dcee6c3c734b3ceef5e60e9f8bd5d00c7d38a342696bea3eb047",
+      "size": 1252,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/Woodstick.mp3"
+    },
+    {
+      "content_type": "audio/midi",
+      "name": "anthem_usa.mid",
+      "result": "downloaded",
+      "sha256": "32c015096c592924f9227e16c54b5a713fb31f3d7aa9e6727bf8e23942fbff32",
+      "size": 9490,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/anthem_usa.mid"
+    },
+    {
+      "content_type": "audio/midi",
+      "name": "daisyvoice.mid",
+      "result": "downloaded",
+      "sha256": "2ecc504cc61f52bb3bd4022a517240ff851206f977f8f86df877ed4b52156245",
+      "size": 2804,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/daisyvoice.mid"
+    },
+    {
+      "content_type": "audio/mpeg",
+      "name": "kr_sound_test.mp3",
+      "result": "downloaded",
+      "sha256": "628a42d80f511e22496a149bee4c0bf49c5dc471b43ddfb3ef71d056984b7514",
+      "size": 15405,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/kr_sound_test.mp3"
+    },
+    {
+      "content_type": "audio/midi",
+      "name": "mario1.mid",
+      "result": "downloaded",
+      "sha256": "c17b0cc371e668ded413a811d180f8423f09aafe3c36f1f5e996fa7dc91385e1",
+      "size": 10361,
+      "status": 200,
+      "url": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/mario1.mid"
+    }
+  ],
+  "retrieval": {
+    "attempted_url_count": 20,
+    "authorization": "none",
+    "max_response_bytes": 16777216,
+    "method": "GET",
+    "query_parameters": "none",
+    "successful_response_count": 20,
+    "tls_certificate_verification": "enabled"
+  },
+  "source": "https://iot.awair.is/v1beta1/assets/awair-r2/v3/"
+}

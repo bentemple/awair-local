@@ -1,0 +1,476 @@
+openapi: 3.1.0
+info:
+  title: Awair Element local server
+  version: 0.1.0
+  summary: HTTPS endpoints of the Awair Element local stack and the device's local API.
+  description: >-
+    The Awair Element calls our server for normal OTA, time, and registration over HTTPS
+    on the configured TLS port (default 8443). Factory OTA uses plain HTTP :8080; the UART
+    flasher temporarily serves that port, while Docker exposes no :8080 listener. The
+    legacy /firmwares/default route remains available on HTTPS :8443 to migrate old patched
+    factory images. The bootstrap artifact endpoint on HTTPS is public and read-only. The
+    Awair Element is the SERVER for tag C: it exposes
+    its own local HTTP API on port 80, which Home Assistant reads. Our server does
+    NOT implement tag C; it is documented here as reference only.
+    Items marked NEEDS HW CONFIRMATION come from static firmware analysis and must
+    be checked against a live device.
+servers:
+  - url: https://<AWAIR_SERVER_IP>:8443
+    description: Local server, HTTPS with self-signed certificate (default TLS port; tag A and B).
+  - url: http://<DEVICE_IP>:80
+    description: Awair Element local API (tag C, served by the device, not by this server).
+
+tags:
+  - name: "device->server (factory OTA, HTTP :8080)"
+    description: >-
+      Factory-mode firmware requests use plain HTTP on :8080. The UART flasher temporarily
+      serves initial stock-image transfers there. Docker does not expose this port.
+  - name: "device->server (normal OTA, HTTPS configured port)"
+    description: >-
+      Normal version checks and the legacy migration route use HTTPS, default port 8443.
+  - name: "device->server (TLS configured port, self-signed)"
+    description: >-
+      Device calls our server over HTTPS for time, assets and registration. The
+      device accepts any certificate because the patch NOPs the verify call.
+  - name: "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+    description: >-
+      Read-only reference. Served by the Awair Element itself, gated by
+      sensor_server_enable (DCT 0x1d, default 0). Our patch forces this flag on.
+      Our server does not implement these endpoints.
+
+paths:
+  /firmwares/default:
+    get:
+      tags:
+        - "device->server (factory OTA, HTTP :8080)"
+        - "device->server (normal OTA, HTTPS configured port)"
+      operationId: getFactoryFirmware
+      summary: Public legacy firmware download
+      description: >-
+        Returns the current patched image bytes publicly and repeatably. Kept for
+        factory-mode migration and older patched images that still request this route
+        over HTTPS :8443. Corrected factory images use HTTP :8080; the UART flasher
+        temporarily serves that port. A valid image metadata record adds X-CURR-VER.
+      servers:
+        - url: http://<AWAIR_SERVER_IP>:8080
+          description: Factory OTA and temporary UART-flasher listener.
+        - url: https://<AWAIR_SERVER_IP>:8443
+          description: Legacy TLS factory OTA migration endpoint.
+      parameters:
+        - name: Host
+          in: header
+          required: true
+          description: >-
+            Host header set by the device to the repointed factory OTA hostname.
+          schema:
+            type: string
+        - name: Connection
+          in: header
+          required: false
+          description: Device sends close; the server closes after the response.
+          schema:
+            type: string
+            enum: [close]
+      responses:
+        "200":
+          description: Public current-image response; repeat requests are allowed.
+          headers:
+            Content-Length:
+              description: Size of the patched image in bytes.
+              schema:
+                type: integer
+                minimum: 0
+            Content-MD5:
+              description: >-
+                Base64 of the raw 16-byte MD5 digest of the image.
+              schema:
+                type: string
+            X-CURR-VER:
+              description: >-
+                Current local build label, when the served metadata matches the image.
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+
+  /v2/devices/{model}/{id}/upgrade:
+    get:
+      tags:
+        - "device->server (normal OTA, HTTPS configured port)"
+      operationId: getDeviceUpgradeCheck
+      summary: Public normal firmware version check and download
+      description: >-
+        Normal OTA endpoint over HTTPS. Returns the exact patched image as raw bytes
+        with Content-Length, base64 Content-MD5, and X-CURR-VER. A force request always
+        returns the image. A non-force request returns 204 when version equals the
+        metadata firmware version or current local build tag; other versions can receive
+        the image. Downloads are public, repeatable, and independent of admin MQTT permits.
+      parameters:
+        - name: type
+          in: query
+          required: true
+          schema:
+            type: string
+            const: awair-element
+        - name: version
+          in: query
+          required: true
+          description: "Use force to request an update; otherwise send the current version string."
+          schema:
+            type: string
+        - name: model
+          in: path
+          required: true
+          description: Product model string, for example awair-element.
+          schema:
+            type: string
+            example: awair-element
+        - name: id
+          in: path
+          required: true
+          description: Decimal Device ID (DCT). Used as the device name key on the server.
+          schema:
+            type: string
+            pattern: "^[0-9]+$"
+      responses:
+        "200":
+          description: Raw current firmware image.
+          headers:
+            Content-Length:
+              schema:
+                type: integer
+            Content-MD5:
+              description: Base64 MD5 of the exact response bytes.
+              schema:
+                type: string
+            X-CURR-VER:
+              description: Current local build version label.
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "204":
+          description: Non-force request already matches the base or local build version.
+
+  /bootstrap/firmware:
+    get:
+      tags:
+        - "device->server (normal OTA, HTTPS configured port)"
+      operationId: getBootstrapFirmware
+      summary: Public read-only bootstrap artifact
+      description: >-
+        Returns the current patched image and verification metadata over HTTPS. No admin
+        key or Authorization header is required. This read does not publish MQTT commands,
+        consume a permit, or trigger an installation. The UART flasher downloads this image,
+        verifies it, and separately serves it on its temporary local HTTP :8080 listener.
+      responses:
+        "200":
+          description: Exact patched image bytes and headers used for local verification.
+          headers:
+            Content-Length:
+              schema:
+                type: integer
+            Content-MD5:
+              schema:
+                type: string
+            X-Awair-Firmware-Version:
+              schema:
+                type: string
+            X-Awair-Server-Host:
+              schema:
+                type: string
+            X-Awair-HTTPS-Port:
+              schema:
+                type: integer
+            X-Awair-MQTT-Port:
+              schema:
+                type: integer
+            X-Awair-Image-SHA256:
+              schema:
+                type: string
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        "503":
+          description: Current artifact metadata is missing or does not match the image.
+
+  /v1.1/time:
+    get:
+      tags:
+        - "device->server (TLS configured port, self-signed)"
+      operationId: getTime
+      summary: Clock and timezone sync
+      description: >-
+        The device's only live clock source. Body must be flat JSON, and the device
+        reads at most 1024 bytes in total (headers plus body) and ignores
+        Content-Length. Numbers must be unquoted (a quoted number parses as 0, which
+        gives 1970). No braces in headers and no nested braces. Status line starts
+        with HTTP/1.1 200. Connection: close.
+        The device uses utc_offset_in_seconds divided by 60 for minutes. If both
+        dst_on and dst_off are empty strings, DST handling is skipped.
+        NEEDS HW CONFIRMATION: format of the timezone query value.
+      parameters:
+        - name: timezone
+          in: query
+          required: true
+          description: Timezone string sent by the device. Format not stated in interfaces.md.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Time payload. Total response must be under 1024 bytes.
+          content:
+            application/json:
+              schema:
+                type: object
+                required:
+                  - utc_in_seconds
+                  - utc_offset_in_seconds
+                  - dst_offset_in_minutes
+                  - dst_on
+                  - dst_off
+                properties:
+                  utc_in_seconds:
+                    type: integer
+                    minimum: 0
+                    description: Unix epoch seconds (unsigned, base 10, unquoted). Missing gives 0 on the device.
+                  utc_offset_in_seconds:
+                    type: integer
+                    description: Signed offset from UTC in seconds. Missing keeps the device's old value.
+                  dst_offset_in_minutes:
+                    type: integer
+                    description: Signed DST offset in minutes. Missing gives 0 on the device.
+                  dst_on:
+                    type: string
+                    maxLength: 32
+                    description: DST start rule. Send an empty string to skip DST.
+                  dst_off:
+                    type: string
+                    maxLength: 32
+                    description: DST end rule. Send an empty string to skip DST.
+              description: Synthetic example for 2000-01-01 00:00:00 UTC; it does not represent a captured device clock or timezone.
+              example:
+                utc_in_seconds: 946684800
+                utc_offset_in_seconds: 0
+                dst_offset_in_minutes: 0
+                dst_on: ""
+                dst_off: ""
+
+  /v1beta1/assets/awair-r2/v3/{filename}:
+    get:
+      tags:
+        - "device->server (TLS configured port, self-signed)"
+      operationId: getIotAsset
+      summary: Awair R2 sound asset
+      description: >-
+        Serves one of the 20 bundled MP3/MIDI files fetched from the exact legacy
+        iot.awair.is URLs found in supported firmware. The compact /s/{filename}
+        alias serves the same bytes when a shorter rewritten URL is needed.
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          description: Exact case-sensitive filename from the bundled asset manifest.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset bytes
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+            audio/midi:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Unknown asset or bundled file is unavailable.
+
+  /s/{filename}:
+    get:
+      tags:
+        - "device->server (TLS configured port, self-signed)"
+      operationId: getShortIotAsset
+      summary: Short alias for an Awair R2 sound asset
+      parameters:
+        - name: filename
+          in: path
+          required: true
+          description: Exact case-sensitive filename from the bundled asset manifest.
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Asset bytes
+          content:
+            audio/mpeg:
+              schema:
+                type: string
+                format: binary
+            audio/midi:
+              schema:
+                type: string
+                format: binary
+        "404":
+          description: Unknown asset or bundled file is unavailable.
+
+  /v1/register-device:
+    post:
+      tags:
+        - "device->server (TLS configured port, self-signed)"
+      operationId: postRegisterDevice
+      summary: Device registration (no-op)
+      description: >-
+        Returns 200 with success true. The device does not call this on boot.
+        NEEDS HW CONFIRMATION: request body (not documented in interfaces.md).
+      responses:
+        "200":
+          description: Registered.
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [success]
+                properties:
+                  success:
+                    type: boolean
+                    const: true
+              example:
+                success: true
+        "404":
+          description: Route not served (interfaces.md lists 200 or 404 as acceptable).
+
+  /air-data/latest:
+    get:
+      tags:
+        - "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+      operationId: deviceGetAirDataLatest
+      summary: Latest sensor readings (device API, read-only reference)
+      description: >-
+        Served by the device. Our server does not implement it. NEEDS HW CONFIRMATION:
+        response fields are not listed in interfaces.md.
+      servers:
+        - url: http://<DEVICE_IP>:80
+      responses:
+        "200":
+          description: Latest readings. Field list not captured in interfaces.md.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /settings/config/data:
+    get:
+      tags:
+        - "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+      operationId: deviceGetSettingsConfigData
+      summary: Device identity and network settings (device API, read-only reference)
+      description: >-
+        Served by the device. Our server does not implement it. Gated by
+        sensor_server_enable (DCT 0x1d). NEEDS HW CONFIRMATION: value types for
+        display, led, timezone and voc_feature_set.
+      servers:
+        - url: http://<DEVICE_IP>:80
+      responses:
+        "200":
+          description: Device settings object.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  device_uuid:
+                    description: Device UUID string.
+                  wifi_mac:
+                    description: Wi-Fi MAC address.
+                  ssid:
+                    description: Connected Wi-Fi SSID.
+                  ip:
+                    description: Device IP address.
+                  netmask:
+                    description: Network mask.
+                  gateway:
+                    description: Default gateway.
+                  fw_version:
+                    description: Firmware version.
+                  timezone:
+                    description: Timezone setting. NEEDS HW CONFIRMATION of type.
+                  display:
+                    description: Display settings. NEEDS HW CONFIRMATION of structure.
+                  led:
+                    description: LED settings. NEEDS HW CONFIRMATION of structure.
+                  voc_feature_set:
+                    description: VOC feature set. NEEDS HW CONFIRMATION of structure.
+
+  /config:
+    get:
+      tags:
+        - "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+      operationId: deviceGetConfig
+      summary: Device configuration (device API, read-only reference)
+      description: >-
+        Served by the device. Our server does not implement it. NEEDS HW CONFIRMATION:
+        response fields not listed in interfaces.md.
+      servers:
+        - url: http://<DEVICE_IP>:80
+      responses:
+        "200":
+          description: Configuration object. Field list not captured in interfaces.md.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /config/voc_baseline:
+    get:
+      tags:
+        - "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+      operationId: deviceGetVocBaseline
+      summary: VOC baseline (device API, read-only reference)
+      description: >-
+        Served by the device. Our server does not implement it. NEEDS HW CONFIRMATION:
+        response fields not listed in interfaces.md.
+      servers:
+        - url: http://<DEVICE_IP>:80
+      responses:
+        "200":
+          description: VOC baseline. Field list not captured in interfaces.md.
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: true
+
+  /display-message:
+    post:
+      tags:
+        - "device local API (device is the server, port 80; Home Assistant reads this, NOT served by our server)"
+      operationId: devicePostDisplayMessage
+      summary: Show a message on the device display (device API, read-only reference)
+      description: >-
+        Served by the device. Our server does not implement it. NEEDS HW CONFIRMATION:
+        request body and response are not captured in interfaces.md.
+      servers:
+        - url: http://<DEVICE_IP>:80
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: true
+      responses:
+        "200":
+          description: Accepted. Response body not captured in interfaces.md.

@@ -1,0 +1,17 @@
+# Run on the proxy host only, after validating source routing and isolation.
+# Validate: sudo nft -c -f generated.nft
+# Apply: sudo nft -f generated.nft
+# Undo: sudo nft delete table ip awair_capture
+# Replace the example interface and documentation IPs with your LAN values.
+# Existing input firewall must separately allow these sources to TCP 8080.
+table ip awair_capture {
+    set sensors { type ipv4_addr; elements = { 192.0.2.33, 192.0.2.100, 192.0.2.126, 192.0.2.25 }; }
+    chain prerouting {
+        type nat hook prerouting priority dstnat; policy accept;
+        iifname "eth0" ip saddr @sensors tcp dport { 80, 443, 8883 } counter redirect to :8080
+    }
+    chain quarantine_forward {
+        type filter hook forward priority -10; policy accept;
+        ip saddr @sensors counter drop
+    }
+}

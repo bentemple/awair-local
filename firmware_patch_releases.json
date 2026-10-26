@@ -1,0 +1,23 @@
+{
+  "schema_version": 1,
+  "releases": {
+    "2.0.0": {
+      "patcher_sha256": "fcd394a40345dca6e2b4147866432a78f70c883b861eb9535ea064bec5e2fbe0"
+    },
+    "2.1.0": {
+      "patcher_sha256": "143c97d583c32b9ec36471efe8d52959e7cb822e2752cc2f3837f45c4e0c8357"
+    },
+    "2.1.1": {
+      "patcher_sha256": "2447b46b1171a6f06c61aa61f27619f0e95797ad2ae54e55e50fc054c777193e"
+    },
+    "2.1.2": {
+      "patcher_sha256": "a1afc60cb0a13cb4b1f3e8aa44f368f173d1d0715fcbe332025c891598912426"
+    },
+    "2.1.3": {
+      "patcher_sha256": "909840eec8a794262a8d09d1b551755c5d8d52166ae9df98ba5fda108c3dfa91"
+    },
+    "2.2.0": {
+      "patcher_sha256": "9660d2eed5c9cb6c882788bd2fff959826cae49c2957220827a5c5540f371afd"
+    }
+  }
+}

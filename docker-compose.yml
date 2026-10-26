@@ -1,0 +1,26 @@
+services:
+  awair-local:
+    build: .
+    environment:
+      AWAIR_SERVER_IP: ${AWAIR_SERVER_IP:?set your LAN IP}
+      AWAIR_TLS_PORT: ${AWAIR_TLS_PORT:-8443}
+      AWAIR_MQTT_PORT: ${AWAIR_MQTT_PORT:-1883}
+      AWAIR_MQTT_MODE: ${AWAIR_MQTT_MODE:-bundled}
+      AWAIR_LOG_LEVEL: ${AWAIR_LOG_LEVEL:-info}
+      AWAIR_ADMIN_PORT: ${AWAIR_ADMIN_PORT:-8081}
+      AWAIR_ADMIN_KEY: ${AWAIR_ADMIN_KEY:-}
+      # To relay MQTT to your own broker (e.g. Home Assistant): set AWAIR_MQTT_MODE=external
+      # in .env, then uncomment the next line and set host:port.
+      # AWAIR_MQTT_UPSTREAM: ${AWAIR_MQTT_UPSTREAM:-}
+    # The device must reach these ports on the LAN.
+    ports:
+      - "${AWAIR_TLS_PORT:-8443}:${AWAIR_TLS_PORT:-8443}"
+      - "${AWAIR_MQTT_PORT:-1883}:${AWAIR_MQTT_PORT:-1883}"
+      - "${AWAIR_ADMIN_PORT:-8081}:${AWAIR_ADMIN_PORT:-8081}"
+    # network_mode: host  # Device hits the host LAN IP directly; remove ports: and free the configured ports on the host.
+    volumes:
+      - awair-state:/state
+    restart: unless-stopped
+
+volumes:
+  awair-state:
