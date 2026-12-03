@@ -275,7 +275,7 @@ class AdminUiTests(unittest.TestCase):
     def test_empty_dashboard_row_spans_ip_column(self):
         _, dashboard, _ = self.request("GET", "/")
 
-        self.assertIn('colspan="7" class="muted">no devices seen yet', dashboard)
+        self.assertIn('colspan="8" class="muted">no devices seen yet', dashboard)
 
     def test_device_page_shows_hash_from_reported_local_version(self):
         self.write_state("devices.json", {"424242": {

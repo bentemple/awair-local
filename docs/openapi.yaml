@@ -358,7 +358,9 @@ paths:
       summary: Latest sensor readings (device API, read-only reference)
       description: >-
         Served by the device. Our server does not implement it. NEEDS HW CONFIRMATION:
-        response fields are not listed in interfaces.md.
+        response fields are not listed in interfaces.md. Patched firmware 2.3.0
+        appends `"heap":<int>` — free heap bytes (uint32); a sustained downward
+        trend indicates a leak. Stock firmware omits this field.
       servers:
         - url: http://<DEVICE_IP>:80
       responses:

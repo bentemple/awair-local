@@ -7,6 +7,7 @@ import threading
 from server import image
 from server.admin import serve_admin
 from server.config import load_config, parse_upstream
+from server.heap_monitor import HeapMonitor
 from server.http_tls import make_tls_context, serve_tls
 from server.mqtt_broker import serve as serve_mqtt
 
@@ -39,6 +40,10 @@ def main():
             daemon=True,
         ),
     ]
+    if getattr(cfg, "AWAIR_HEAP_POLL_INTERVAL", 60):
+        threads.append(threading.Thread(
+            target=HeapMonitor(cfg, logging.getLogger("awair.heap")).run, name="heap", daemon=True,
+        ))
     log.info(
         "server up: firmware=%s (stock=%s) image sha256=%s md5=%s target=%s | HTTPS :%d | MQTT :%d (%s)",
         meta["firmware_version"], meta.get("stock_firmware_version", "unknown"),

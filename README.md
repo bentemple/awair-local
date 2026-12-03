@@ -8,7 +8,7 @@ This project let's you remove all dependencies on the cloud from the device.
 The docker image provides a simple way for flashing new firmware changes, as well as controlling all device preferences and even moving the device to a different wifi network. 
 
 Included: Local firmware patching, UART bootstrap, and a Docker server for Awair Element.
-The current patched release is **2.2.0**, built from stock Element **1.6.1**.
+The current patched release is **2.3.0**, built from stock Element **1.6.1**.
 The server provides time, MQTT, configuration commands, and firmware delivery;
 Home Assistant can read measurements through the device's local HTTP API.
 
@@ -20,6 +20,7 @@ that are intentionally absent. Historical results do not establish validation of
 the current release; see [hardware validation](docs/HARDWARE-VALIDATION.md).
 
 ## Web UI screenshots
+
 
 Dashboard with server status and connected devices:
 
@@ -163,6 +164,14 @@ python3 fetch_awair_files.py
 `state/served.json` records both versions and the image hashes. The current
 patcher accepts only the exact stock 1.6.1 hash above; the separate 1.6.1.ota
 variant and stock 1.4.1 are unsupported inputs.
+
+Release `2.3.0` fixes the `/settings/config/data` response-buffer leak (the
+error path skipped `free()`, draining 512 bytes per failed read under Home
+Assistant's polling) and adds a `"heap":<free-bytes>` field to
+`/air-data/latest`, sourced from the same mutex-protected heap-stats call the
+firmware's telemetry task uses. The fix and the new field live in code caves
+carved from whitespace-collapsing the `/` index page (rendering-identical;
+its Content-Length is retargeted to the collapsed size).
 
 Changing the target host, ports, stock image, or patcher invalidates the server's
 image cache. When changing patch behavior, bump the patched release version

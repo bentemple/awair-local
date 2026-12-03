@@ -46,10 +46,10 @@ async function checkDashboardRefresh() {
   const status = { textContent: "", };
   const row = {
     dataset: { device: "424242" },
-    cells: Array.from({ length: 7 }, (_, index) => ({ innerHTML: `old-${index}` }))
+    cells: Array.from({ length: 8 }, (_, index) => ({ innerHTML: `old-${index}` }))
   };
   const updated = {
-    cells: Array.from({ length: 7 }, (_, index) => ({ innerHTML: `new-${index}` }))
+    cells: Array.from({ length: 8 }, (_, index) => ({ innerHTML: `new-${index}` }))
   };
   const page = { getElementById: () => status, querySelector: () => updated };
   const dashboardContext = {
@@ -65,7 +65,7 @@ async function checkDashboardRefresh() {
   vm.runInNewContext(fs.readFileSync("server/admin.js", "utf8"), dashboardContext);
   await refresh();
   assert.deepEqual(row.cells.map((cell) => cell.innerHTML), [
-    "old-0", "old-1", "new-2", "new-3", "new-4", "new-5", "old-6"
+    "old-0", "old-1", "new-2", "new-3", "new-4", "new-5", "new-6", "old-7"
   ]);
   assert.equal(status.textContent, "Device status refreshes every 30 seconds.");
 }

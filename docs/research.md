@@ -25,7 +25,7 @@ Firmware download URLs successfully returned complete binary responses (HTTP 200
 
 The available canonical product archive is incomplete: its ten support-listed entries resolve for seven entries using six unique images; Mint shares the Omni 0.5MB payload for ID301. Surface Mount 1.4.2, Baby 55.70, and Awair Original 55.70 are unresolved. The legacy Wi-Fi 70/77 and Main 50 files above are component captures, not verified matches for Baby or Original 55.70. Do not equate Omni 1.4.2 with Surface Mount 1.4.2. Other Mint variants are not established. A `.ota` suffix response can be empty for some versions; only the status/size combinations above represent complete binaries. The Element 1.6.1 normal ELF and `.ota` ELF have equal size but differ at 10,265 byte positions.
 
-For the Element images, `.text` sizes are 459,968 / 463,936 / 469,136 bytes for versions 1.2.0 / 1.4.1 / 1.6.1; `.data` is 3,380 / 3,412 / 3,420 bytes. `.data` begins at file offset `0x78000` in each ELF; growth occupies the gap. Current patcher version 2.2.0 accepts only the exact stock 1.6.1 normal-image hash as input; 1.4.1 analysis below is historical and does not make it a current patch profile. The similarly named `.ota` artifact is distinct.
+For the Element images, `.text` sizes are 459,968 / 463,936 / 469,136 bytes for versions 1.2.0 / 1.4.1 / 1.6.1; `.data` is 3,380 / 3,412 / 3,420 bytes. `.data` begins at file offset `0x78000` in each ELF; growth occupies the gap. Current patcher version 2.3.0 accepts only the exact stock 1.6.1 normal-image hash as input; 1.4.1 analysis below is historical and does not make it a current patch profile. The similarly named `.ota` artifact is distinct.
 
 ## Firmware selection and upgrade control
 

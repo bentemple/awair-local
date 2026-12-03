@@ -10,7 +10,7 @@ if (refreshStatus) {
       for (const row of document.querySelectorAll("tr[data-device]")) {
         const updated = page.querySelector(`tr[data-device='${row.dataset.device}']`);
         if (!updated) continue;
-        for (const column of [2, 3, 4, 5]) {
+        for (const column of [2, 3, 4, 5, 6]) {
           row.cells[column].innerHTML = updated.cells[column].innerHTML;
         }
       }

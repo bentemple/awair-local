@@ -18,6 +18,9 @@
     },
     "2.2.0": {
       "patcher_sha256": "9660d2eed5c9cb6c882788bd2fff959826cae49c2957220827a5c5540f371afd"
+    },
+    "2.3.0": {
+      "patcher_sha256": "9c533d13a88b6bfbcddd97e135864ea48b03b34bee9bc7cea130957ef9283ae9"
     }
   }
 }

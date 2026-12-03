@@ -10,6 +10,7 @@ import zoneinfo
 from datetime import datetime
 from server.mqtt_broker import BROKER_REGISTRY, _topic_matches
 from server.device_settings import read_device_settings
+from server.heap_monitor import classify_heap, heap_trend, read_heap_state
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
 
@@ -44,6 +45,7 @@ a{color:#05a}
 details{margin:1.5em 0}summary{cursor:pointer;font-weight:600}
 .badge{display:inline-block;padding:1px 8px;border-radius:10px;font-size:.85em;border:1px solid #888}
 .badge.online{background:#e6f6e6;border-color:#2a7}.badge.offline{background:#f2f2f2;border-color:#888}
+.heap-ok{color:#1a7f37;font-weight:600}.heap-warn{color:#9a6700;font-weight:600}.heap-low{color:#b00;font-weight:600}
 .danger{background:#fbe9e9;border:2px solid #b00;color:#b00;border-radius:4px}
 .muted{color:#666;font-size:.9em}.err{color:#b00}
 .form-status{min-height:1.2em;margin:6px 0 0}.form-status.err{color:#b00}
@@ -319,6 +321,21 @@ def _device_ip(info, mqtt):
     return html.escape(str(candidate)) if candidate else '<span class="muted">unknown</span>'
 
 
+def _heap_cell(samples, cfg, now=None):
+    """Return the free-heap cell: current KB with a 1 h trend, or gray n/a when unknown."""
+    heap = samples[-1][1] if samples else None
+    level = classify_heap(heap, getattr(cfg, "AWAIR_HEAP_GREEN_KB", 60),
+                          getattr(cfg, "AWAIR_HEAP_YELLOW_KB", 30))
+    if level is None:
+        return "<span class=\"muted\">n/a</span>"
+    delta = heap_trend(samples, now)
+    trend = ""
+    if delta is not None:
+        sign = "+" if delta >= 0 else "\u2212"
+        trend = f" <span class=\"muted\">{sign}{abs(delta) / 1024:.1f} KB/h</span>"
+    return f"<span class=\"heap-{level}\">{heap / 1024:.0f} KB</span>{trend}"
+
+
 def _select(name, values, blank_label=None, setting_field=None, selected=None):
     """Return a select element over values, with an optional blank first option."""
     options = [f'<option value="">{html.escape(blank_label)}</option>'] if blank_label is not None else []
@@ -409,6 +426,7 @@ def _make_handler(cfg, key, log):
     names_path = os.path.join(state, "names.json")
     served_path = os.path.join(state, "served.json")
     devices_path = os.path.join(state, "devices.json")
+    heap_path = os.path.join(state, "heap.json")
     esc = html.escape
 
     class AdminHandler(BaseHTTPRequestHandler):
@@ -822,6 +840,7 @@ def _make_handler(cfg, key, log):
             names = _read_json(names_path, {})
             devices = _read_json(devices_path, {})
             mqtt_devices = BROKER_REGISTRY.status()
+            heap_state = read_heap_state(heap_path)
 
             ids = _device_ids(names, devices, mqtt_devices)
             rows = []
@@ -837,10 +856,11 @@ def _make_handler(cfg, key, log):
                     f"<td>{_badge(status)}<br>{_subscriptions_html(mqtt)}</td>"
                     f"<td>{seen}</td>"
                     f"<td>{_device_ip(info, mqtt)}</td>"
+                    f"<td>{_heap_cell(heap_state.get(dev), cfg)}</td>"
                     f"<td><a href=\"/device/{esc(dev)}\">Manage</a></td></tr>"
                 )
             if not rows:
-                rows.append("<tr><td colspan=\"7\" class=\"muted\">no devices seen yet</td></tr>")
+                rows.append("<tr><td colspan=\"8\" class=\"muted\">no devices seen yet</td></tr>")
 
             ports = (
                 f"HTTPS :{cfg.AWAIR_TLS_PORT} (time/OTA), "
@@ -865,11 +885,11 @@ def _make_handler(cfg, key, log):
                 "<button>Save names</button>"
                 "<table>"
                 "<tr><th>id</th><th>friendly name</th><th>firmware</th><th>status</th>"
-                "<th>last seen</th><th>device IP</th><th></th></tr>"
+                "<th>last seen</th><th>device IP</th><th>free heap</th><th></th></tr>"
                 + "".join(rows) +
                 "<tr><td><input name=\"new_id\" placeholder=\"id\" inputmode=\"numeric\" size=\"12\"></td>"
                 f"<td><input name=\"new_name\" placeholder=\"new friendly name\" maxlength=\"{MAX_TEXT}\"></td>"
-                "<td></td><td></td><td></td><td></td><td></td></tr></table>"
+                "<td></td><td></td><td></td><td></td><td></td><td></td></tr></table>"
                 "<p class=\"muted\">Empty name removes it. Open Manage for settings, rename and firmware.</p>"
                 "</form>"
 
@@ -971,6 +991,7 @@ def _make_handler(cfg, key, log):
                     f"<tr><th>last seen</th><td>{esc(str(info.get('last_seen_iso', 'never')))}</td></tr>"
                     f"<tr><th>last path</th><td>{esc(str(info.get('last_path', '')))}</td></tr>"
                     f"<tr><th>last IP</th><td>{esc(str(info.get('last_ip', '')))}</td></tr>"
+                    f"<tr><th>free heap</th><td>{_heap_cell(read_heap_state(heap_path).get(device_id), cfg)}</td></tr>"
                     f"<tr><th>MQTT subscriptions</th><td>{_subscriptions_html(mqtt)}</td></tr>"
                     "</table>"
                     "<form method=\"post\" action=\"/rename\">"

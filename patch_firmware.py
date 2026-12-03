@@ -18,11 +18,12 @@ from __future__ import annotations
 import argparse
 import hashlib
 import io
+import re
 import sys
 from dataclasses import dataclass, field
 from typing import Callable
 
-PATCHED_FIRMWARE_VERSION = "2.2.0"
+PATCHED_FIRMWARE_VERSION = "2.3.0"
 
 APP_BASE_VADDR = 0x0800C190   # app image start; bytes below it (bootloader) are never written
 # The shared TLS connect helper passes a hardcoded verify-mode of 2 (REQUIRED). Flip 2->0 (NONE)
@@ -52,6 +53,40 @@ TIME_FALLBACK_IP_161_BYTES = bytes.fromhex("fd4c5222")  # 34.82.76.253 LE
 # a success-valued return and a NOP; keep the option-6 registration intact.
 DHCP_GOOGLE_DNS_CALL_BYTES = bytes.fromhex("05f013fe")  # Thumb BL to DNS registration helper
 SKIP_DHCP_GOOGLE_DNS_BYTES = bytes.fromhex("002000bf")  # movs r0, #0; nop
+
+# Local API hardening (traced in Binary Ninja / objdump on stock 1.6.1):
+#  1. /settings/config/data leaks its 512-byte response buffer when the settings
+#     read fails: the branch at 0x080140F6 jumps to the return-500 path, skipping
+#     the free() on the normal exit. Home Assistant polls this endpoint, so a
+#     persistently failing read drains the heap 512 bytes at a time.
+#  2. /air-data/latest gains a `"heap":<free-bytes>` field so the local server can
+#     watch for leaks. The free-bytes source is 0x080609b8(out[40]) with
+#     out[32] = free heap bytes — the same mutex-protected call the production
+#     telemetry task already makes at 0x08020a58.
+# Both fixes jump to caves placed in space freed by whitespace-collapsing the
+# `/` index page (rendering-identical); the page's Content-Length immediate is
+# retargeted to the collapsed size. The displaced instructions (strlen call /
+# ldr r7) are replayed by the caves.
+LOCAL_API_AIRDATA_BRANCH_VADDR = 0x08014032   # mov r0,r5 + first half of bl strlen
+LOCAL_API_AIRDATA_BRANCH_STOCK = bytes.fromhex("28464df0")
+LOCAL_API_AIRDATA_BRANCH_NEW = bytes.fromhex("54f009be")   # b.w 0x08068C48 (caveH)
+LOCAL_API_LEAK_BRANCH_VADDR = 0x080140F6      # bne.n + displaced ldr r7,[pc,#140]
+LOCAL_API_LEAK_BRANCH_STOCK = bytes.fromhex("41d1234f")
+LOCAL_API_LEAK_BRANCH_NEW = bytes.fromhex("54f0cbbd")      # b.w 0x08068C90 (caveL)
+LOCAL_API_PAGE_LEN_VADDR = 0x080143AC         # mov.w r2,#1088: index page length
+LOCAL_API_PAGE_LEN_STOCK = bytes.fromhex("4ff48862")
+LOCAL_API_PAGE_LEN_NEW = bytes.fromhex("4ff45c72")         # mov.w r2,#880
+LOCAL_API_PAGE_VADDR = 0x080688D8
+LOCAL_API_PAGE_LEN = 1088
+LOCAL_API_PAGE_COLLAPSED_LEN = 880
+LOCAL_API_PAGE_STOCK_SHA256 = "18afbbc407bb45d2f955da250ad42d439b6de9ce33d61bfa538afbe4906f883a"
+# 92-byte cave blob at page_vaddr + 880: caveH (heap append, 0x48 B) + caveL
+# (free-then-500 leak fix, 0x20 B) + literals/fmt. Branch displacements were
+# linker-resolved at these addresses; do not relocate without re-encoding.
+LOCAL_API_CAVE_BLOB = bytes.fromhex(
+    "f0b50fa8f7f7b4fe179f2846f8f780fa04462c21601e295428194ff40071091b"
+    "3b46054af7f7c0ff2846f8f771fabde8f040abf7ddb9c046848c060822686561"
+    "70223a25757d000010b9034fabf731ba4ff4fa74abf769bae81f0020")
 
 
 @dataclass(frozen=True)
@@ -603,6 +638,47 @@ def request_command_subscribe_qos1(ctx: PatchContext) -> None:
            bytes.fromhex("0122"))
 
 
+def harden_local_api(ctx: PatchContext) -> None:
+    """Fix the settings-handler buffer leak and add free-heap to /air-data/latest.
+
+    All stock bytes are verified before any write; a mismatch aborts the whole
+    patch run. See LOCAL_API_* constants for the traced sites and cave design.
+    """
+    if ctx.elf is None:
+        raise PatchError("local-api hardening requires a supported ELF")
+    sites = [(LOCAL_API_AIRDATA_BRANCH_VADDR, LOCAL_API_AIRDATA_BRANCH_STOCK,
+              LOCAL_API_AIRDATA_BRANCH_NEW, "airdata_heap_branch"),
+             (LOCAL_API_LEAK_BRANCH_VADDR, LOCAL_API_LEAK_BRANCH_STOCK,
+              LOCAL_API_LEAK_BRANCH_NEW, "settings_leak_branch"),
+             (LOCAL_API_PAGE_LEN_VADDR, LOCAL_API_PAGE_LEN_STOCK,
+              LOCAL_API_PAGE_LEN_NEW, "index_page_len")]
+    offs = {}
+    for vaddr, stock, _new, name in sites:
+        off = _vaddr_to_offset(ctx.elf, vaddr)
+        old = bytes(ctx.data[off:off + 4])
+        if old != stock:
+            raise PatchError(
+                f"local_api:{name}: bytes at 0x{off:x} are {old.hex(' ')}, "
+                f"expected {stock.hex(' ')}; refusing partial patch")
+        offs[name] = off
+    page_off = _vaddr_to_offset(ctx.elf, LOCAL_API_PAGE_VADDR)
+    page = bytes(ctx.data[page_off:page_off + LOCAL_API_PAGE_LEN])
+    if hashlib.sha256(page).hexdigest() != LOCAL_API_PAGE_STOCK_SHA256:
+        raise PatchError(
+            f"local_api:index_page: bytes at 0x{page_off:x} do not match the verified "
+            "stock index page; refusing partial patch")
+    collapsed = re.sub(rb"[ \t\r\n]{2,}", b" ", page)
+    if len(collapsed) != LOCAL_API_PAGE_COLLAPSED_LEN or not collapsed.endswith(b"</html>"):
+        raise PatchError(
+            f"local_api:index_page: collapse produced {len(collapsed)} bytes, "
+            f"expected {LOCAL_API_PAGE_COLLAPSED_LEN} ending in </html>")
+    for vaddr, _stock, new, name in sites:
+        _write(ctx, offs[name], f"local_api:{name}@0x{vaddr:08x}", new)
+    _write(ctx, page_off, "local_api:index_page_collapse", collapsed)
+    _write(ctx, page_off + LOCAL_API_PAGE_COLLAPSED_LEN, "local_api:caves",
+           LOCAL_API_CAVE_BLOB)
+
+
 DEFAULT_PORTS = {"https": 443, "mqtt": 1883}
 
 
@@ -671,6 +747,7 @@ TARGETS: list[Target] = [repoint_ota_hostname, repoint_hosts, repoint_sound_asse
                          repoint_fallback_ips, repoint_diagnostic_ips, respect_dhcp_dns,
                          prevent_disconnect_reboot, allow_empty_device_token, repoint_ports,
                          enable_set_network, request_command_subscribe_qos1,
+                         harden_local_api,
                          set_reported_firmware_version]
 
 

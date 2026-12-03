@@ -9,6 +9,9 @@ services:
       AWAIR_LOG_LEVEL: ${AWAIR_LOG_LEVEL:-info}
       AWAIR_ADMIN_PORT: ${AWAIR_ADMIN_PORT:-8081}
       AWAIR_ADMIN_KEY: ${AWAIR_ADMIN_KEY:-}
+      AWAIR_HEAP_POLL_INTERVAL: ${AWAIR_HEAP_POLL_INTERVAL:-60}
+      AWAIR_HEAP_GREEN_KB: ${AWAIR_HEAP_GREEN_KB:-60}
+      AWAIR_HEAP_YELLOW_KB: ${AWAIR_HEAP_YELLOW_KB:-30}
       # To relay MQTT to your own broker (e.g. Home Assistant): set AWAIR_MQTT_MODE=external
       # in .env, then uncomment the next line and set host:port.
       # AWAIR_MQTT_UPSTREAM: ${AWAIR_MQTT_UPSTREAM:-}
